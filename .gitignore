@@ -40,3 +40,5 @@ Thumbs.db
 /py --version
 
 /frontend/src_backup/
+
+/backend/tests/test-results.xml
