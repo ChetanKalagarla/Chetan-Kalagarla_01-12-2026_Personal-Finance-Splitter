@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
@@ -25,11 +25,11 @@ function MainLayout() {
       <div className="main-area">
         <Header title={pageTitle} onMenuClick={() => setSidebarOpen(true)} />
         <main className="page-content">
-          <div className="demo-notice" role="status"><span aria-hidden="true">✦</span> Demo workspace · Sample data and local interactions only. Live database and AI are not connected.</div>
+          <div className="demo-notice" role="status">Live workspace | Dashboard, Groups, Expenses and Settlements use live data. Reports and AI integration are pending.</div>
           <Outlet />
         </main>
         <footer className="app-footer">
-          <p>© {new Date().getFullYear()} SplitMate AI. All rights reserved.</p>
+          <p>Â© {new Date().getFullYear()} SplitMate AI. All rights reserved.</p>
           <p>Manage shared expenses smarter.</p>
         </footer>
       </div>
@@ -38,3 +38,4 @@ function MainLayout() {
 }
 
 export default MainLayout
+

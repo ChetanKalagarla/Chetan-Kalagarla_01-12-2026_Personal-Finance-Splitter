@@ -1,3 +1,7 @@
+﻿import { useState, useEffect, useCallback } from 'react'
+import { useAuth } from '../hooks/useAuth'
+import { dashboardService } from '../services/dashboardService'
+
 
 import { Link } from 'react-router-dom'
 import {
@@ -30,93 +34,6 @@ import {
   Cell,
 } from 'recharts'
 
-const summaryCards = [
-  {
-    title: 'Total Group Expenses',
-    amount: '₹24,500',
-    detail: '+12.5% this month',
-    icon: Wallet,
-    color: 'violet',
-    trend: true,
-  },
-  {
-    title: 'You Owe',
-    amount: '₹2,450',
-    detail: 'Across 2 groups',
-    icon: ArrowUpRight,
-    color: 'orange',
-  },
-  {
-    title: 'You Are Owed',
-    amount: '₹4,800',
-    detail: 'From 3 members',
-    icon: ArrowDownLeft,
-    color: 'emerald',
-  },
-  {
-    title: 'Active Groups',
-    amount: '04',
-    detail: '12 total members',
-    icon: Users,
-    color: 'blue',
-  },
-]
-
-const monthlyData = [
-  { month: 'Jul', amount: 3200 },
-  { month: 'Aug', amount: 4800 },
-  { month: 'Sep', amount: 3900 },
-  { month: 'Oct', amount: 6100 },
-  { month: 'Nov', amount: 5200 },
-  { month: 'Dec', amount: 7300 },
-]
-
-const categoryData = [
-  { name: 'Food & Dining', value: 38, color: '#7566ee' },
-  { name: 'Travel', value: 25, color: '#20b89a' },
-  { name: 'Shopping', value: 20, color: '#f2a65a' },
-  { name: 'Other', value: 17, color: '#68a5ed' },
-]
-
-const expenses = [
-  {
-    name: 'Dinner at Restaurant',
-    group: 'College Friends',
-    date: '01 Dec 2026',
-    amount: '₹1,200',
-    status: 'You owe',
-    icon: Utensils,
-    color: 'orange',
-  },
-  {
-    name: 'Monthly Groceries',
-    group: 'Roommates',
-    date: '30 Nov 2026',
-    amount: '₹2,800',
-    status: 'Settled',
-    icon: ShoppingBag,
-    color: 'emerald',
-  },
-  {
-    name: 'Movie Tickets',
-    group: 'Weekend Trip',
-    date: '28 Nov 2026',
-    amount: '₹900',
-    status: 'You are owed',
-    icon: Receipt,
-    color: 'blue',
-  },
-  {
-    name: 'Cab Fare',
-    group: 'College Friends',
-    date: '27 Nov 2026',
-    amount: '₹450',
-    status: 'Settled',
-    icon: Car,
-    color: 'violet',
-  },
-]
-
 const colorMap = {
   violet: 'bg-violet-50 text-violet-600',
   orange: 'bg-orange-50 text-orange-600',
@@ -125,6 +42,142 @@ const colorMap = {
 }
 
 function Dashboard() {
+  const { token, user } = useAuth()
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const loadDashboard = useCallback(async () => {
+    if (!token) return
+
+    setLoading(true)
+    setError('')
+    setData(null)
+
+    try {
+      const result = await dashboardService.getDashboard(token)
+      setData(result)
+    } catch (err) {
+      setError(err.message || 'Unable to load dashboard')
+    } finally {
+      setLoading(false)
+    }
+  }, [token])
+
+  useEffect(() => {
+    loadDashboard()
+  }, [loadDashboard])
+
+  const money = (value) =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 2,
+    }).format(Number(value || 0))
+
+  if (loading) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+        <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-4 border-violet-100 border-t-violet-600" />
+        <h3 className="font-bold text-slate-900">
+          Loading your dashboard
+        </h3>
+        <p className="mt-2 text-sm text-slate-500">
+          Retrieving your latest financial information...
+        </p>
+      </div>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <div className="rounded-2xl border border-red-200 bg-white p-8">
+        <h3 className="font-bold text-red-600">
+          Unable to load dashboard
+        </h3>
+        <p className="mt-2 text-sm text-slate-600">
+          {error || 'No dashboard data available'}
+        </p>
+        <button
+          onClick={loadDashboard}
+          className="mt-4 rounded-xl bg-violet-600 px-5 py-2 text-sm font-semibold text-white"
+        >
+          Try Again
+        </button>
+      </div>
+    )
+  }
+
+  const summary = data.summary
+
+  const summaryCards = [
+    {
+      title: 'Total Group Expenses',
+      amount: money(summary.total_group_expenses),
+      detail: `${summary.total_transactions} total transactions`,
+      icon: Wallet,
+      color: 'violet',
+    },
+    {
+      title: 'You Owe',
+      amount: money(summary.you_owe),
+      detail: `Across ${summary.groups_with_debt} groups`,
+      icon: ArrowUpRight,
+      color: 'orange',
+    },
+    {
+      title: 'You Are Owed',
+      amount: money(summary.you_are_owed),
+      detail: `Across ${summary.groups_with_credit} groups`,
+      icon: ArrowDownLeft,
+      color: 'emerald',
+    },
+    {
+      title: 'Active Groups',
+      amount: String(summary.active_groups).padStart(2, '0'),
+      detail: `${summary.total_members} unique members`,
+      icon: Users,
+      color: 'blue',
+    },
+  ]
+
+  const monthlyData = (data.monthly_spending || []).map(
+    (item) => ({
+      ...item,
+      amount: Number(item.amount),
+    })
+  )
+
+  const categoryData = (data.category_breakdown || []).map(
+    (item) => ({
+      name: item.name,
+      value: Number(item.amount),
+      percentage: Number(item.percentage),
+      color: item.color || '#7C3AED',
+    })
+  )
+
+  const expenses = (data.recent_transactions || []).map(
+    (item) => ({
+      id: item.id,
+      name: item.title,
+      group: item.group,
+      date: new Date(
+        `${item.date}T00:00:00`
+      ).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+      amount: money(item.amount),
+      status: item.paid_by_you
+        ? 'Paid by you'
+        : 'Shared expense',
+      icon: Receipt,
+      color: item.paid_by_you ? 'emerald' : 'violet',
+    })
+  )
+
   return (
     <div className="dashboard flex w-full min-w-0 flex-col gap-7">
 
@@ -141,7 +194,7 @@ function Dashboard() {
             </div>
 
             <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Welcome back!
+              Welcome back, {user?.full_name || 'there'}!
             </h2>
 
             <p className="mt-3 max-w-lg text-sm leading-6 text-slate-300">
@@ -162,17 +215,17 @@ function Dashboard() {
         <div className="mt-7 grid grid-cols-1 gap-5 border-t border-white/10 pt-5 sm:grid-cols-3 sm:gap-8">
           <div>
             <p className="text-xs text-slate-400">Your total spending</p>
-            <p className="mt-1 text-xl font-bold">₹24,500</p>
+            <p className="mt-1 text-xl font-bold">â‚¹24,500</p>
           </div>
 
           <div>
             <p className="text-xs text-slate-400">Monthly activity</p>
-            <p className="mt-1 text-xl font-bold">18 transactions</p>
+            <p className="mt-1 text-xl font-bold">{summary.monthly_transactions} transactions</p>
           </div>
 
           <div>
             <p className="text-xs text-slate-400">Groups managed</p>
-            <p className="mt-1 text-xl font-bold">04 groups</p>
+            <p className="mt-1 text-xl font-bold">{summary.groups_managed} groups</p>
           </div>
         </div>
       </section>
@@ -190,7 +243,7 @@ function Dashboard() {
           </div>
 
           <span className="rounded-lg border border-slate-100 bg-white px-3 py-2 text-xs font-medium text-slate-500 shadow-sm">
-            December 2026
+            {data.period}
           </span>
         </div>
 
@@ -286,12 +339,12 @@ function Dashboard() {
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: '#94a3b8', fontSize: 11 }}
-                  tickFormatter={(value) => `₹${value / 1000}k`}
+                  tickFormatter={(value) => `â‚¹${value / 1000}k`}
                 />
 
                 <Tooltip
                   formatter={(value) => [
-                    `₹${Number(value).toLocaleString('en-IN')}`,
+                    `â‚¹${Number(value).toLocaleString('en-IN')}`,
                     'Expenses',
                   ]}
                   contentStyle={{
@@ -341,14 +394,14 @@ function Dashboard() {
                 </Pie>
 
                 <Tooltip
-                  formatter={(value) => [`${value}%`, 'Share']}
+                  formatter={(value) => [money(value), 'Expenses']}
                 />
               </PieChart>
             </ResponsiveContainer>
 
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-xs text-slate-400">Total</span>
-              <strong className="text-xl text-slate-900">₹24.5k</strong>
+              <strong className="text-xl text-slate-900">â‚¹24.5k</strong>
             </div>
           </div>
 
@@ -367,7 +420,7 @@ function Dashboard() {
                 </div>
 
                 <strong className="text-slate-800">
-                  {item.value}%
+                  {item.percentage.toFixed(1)}%
                 </strong>
               </div>
             ))}
@@ -412,12 +465,19 @@ function Dashboard() {
               </thead>
 
               <tbody>
+                {expenses.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="p-8 text-center text-sm text-slate-500">
+                      No expenses recorded yet.
+                    </td>
+                  </tr>
+                )}
                 {expenses.map((expense) => {
                   const Icon = expense.icon
 
                   return (
                     <tr
-                      key={expense.name}
+                      key={expense.id}
                       className="border-t border-slate-100 transition hover:bg-slate-50/70"
                     >
                       <td className="px-5 py-4">
@@ -447,7 +507,7 @@ function Dashboard() {
                       <td className="px-5 py-4">
                         <span
                           className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            expense.status === 'Settled'
+                            expense.status === 'Paid by you'
                               ? 'bg-emerald-50 text-emerald-700'
                               : expense.status === 'You owe'
                                 ? 'bg-orange-50 text-orange-700'
@@ -487,7 +547,7 @@ function Dashboard() {
               <div className="flex items-center gap-2 text-teal-300">
                 <Zap size={18} />
                 <span className="text-xs font-semibold">
-                  SMART INSIGHT
+                  AI INTEGRATION PENDING
                 </span>
               </div>
 
@@ -509,7 +569,7 @@ function Dashboard() {
             </Link>
 
             <p className="mt-4 text-center text-xs text-violet-200">
-              Smarter decisions start with better insights.
+              Live AI insights will be available in a future update.
             </p>
           </div>
         </div>
@@ -565,3 +625,4 @@ function Dashboard() {
 }
 
 export default Dashboard
+
