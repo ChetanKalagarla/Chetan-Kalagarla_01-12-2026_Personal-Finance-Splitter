@@ -25,7 +25,7 @@ function MainLayout() {
       <div className="main-area">
         <Header title={pageTitle} onMenuClick={() => setSidebarOpen(true)} />
         <main className="page-content">
-          <div className="demo-notice" role="status">Live workspace | Dashboard, Groups, Expenses, Settlements and Reports use live data. Smart Finance AI integration is pending.</div>
+          <div className="demo-notice" role="status">Live workspace | Dashboard, Groups, Expenses, Settlements and Reports use live data. Smart Finance AI is connected.</div>
           <Outlet />
         </main>
         <footer className="app-footer">
@@ -38,5 +38,6 @@ function MainLayout() {
 }
 
 export default MainLayout
+
 
 

@@ -1,7 +1,7 @@
 ﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.api.routes import auth, groups, expenses, settlements, dashboard, reports
+from app.api.routes import auth, groups, expenses, settlements, dashboard, reports, ai
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -23,6 +23,7 @@ app.include_router(expenses.router)
 app.include_router(settlements.router)
 app.include_router(dashboard.router)
 app.include_router(reports.router)
+app.include_router(ai.router)
 
 @app.get("/")
 def root():
@@ -38,6 +39,7 @@ def health():
         "status": "healthy",
         "environment": settings.APP_ENV
     }
+
 
 
 
