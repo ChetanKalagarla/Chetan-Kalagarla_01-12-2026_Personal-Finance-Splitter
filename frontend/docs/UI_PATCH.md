@@ -1,0 +1,3 @@
+# SplitMate AI — UI correction
+
+Removed the unlayered universal margin/padding reset and font shorthand overrides that interfered with Tailwind utilities. Refined workspace palette, sidebar, card shadows, keyboard focus, table minimum widths, and demo disclosure. Existing routes and business behavior are retained. The frontend still uses sample/local data; authentication, backend, database, AI and deployment are not implemented by this patch. Existing financial datasets are not reconciled. Build/lint/browser checks are pending on the user's machine because npm dependencies were not cached in the isolated environment.
