@@ -2,6 +2,7 @@
 from pydantic import BaseModel, Field
 
 from app.core.security import get_current_user
+from app.core.rate_limiter import enforce_chat_rate_limit
 from app.api.routes.reports import get_reports
 from app.services.ai_service import generate_insights
 from app.services.gemini_service import generate_financial_advice
@@ -27,7 +28,7 @@ def money(value):
 
 
 @router.post("/chat")
-def chat(request: ChatRequest, user=Depends(get_current_user)):
+def chat(request: ChatRequest, user=Depends(enforce_chat_rate_limit)):
     question = request.message.strip().lower()
 
     report = get_reports(user=user)
@@ -132,3 +133,4 @@ def chat(request: ChatRequest, user=Depends(get_current_user)):
         "mode": "local",
         "model": None
     }
+
